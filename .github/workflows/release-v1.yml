@@ -1,0 +1,42 @@
+name: Publish v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Ma-Jt/creekside-cottage-online' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the finished file and publish the first stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.0.0 already exists. Leaving it intact.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 -H 'Accept: application/vnd.github.raw+json' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/docs/index.html?ref=$GITHUB_SHA" > 'Creekside-Classic.html'
+          echo 'f82de1aac2efb2efa56611cc4fa6e66dd6f325ce84988326ea53f0e1ddbca85a  Creekside-Classic.html' | sha256sum --check
+          cat > notes.md <<'NOTES'
+          **[Creekside-Classic.html](https://github.com/Ma-Jt/creekside-cottage-online/releases/download/v1.0.0/Creekside-Classic.html)**（750 KiB）
+          
+          双击文件，在支持 WebGL 2 的浏览器中打开，可断网使用。
+          
+          从溪流对岸看小屋，木桥接着院门旁的小径。往侧面转，可以看到茶亭、菜地和屋旁的水井。
+          
+          [在线试玩](https://ma-jt.github.io/creekside-cottage-online/)　·　[图文介绍](https://github.com/Ma-Jt/creekside-cottage-online#readme)
+          
+          <details><summary>SHA-256</summary>
+          
+          `f82de1aac2efb2efa56611cc4fa6e66dd6f325ce84988326ea53f0e1ddbca85a`
+          
+          </details>
+          NOTES
+          gh release create v1.0.0 'Creekside-Classic.html' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title '溪畔林居 · 初版 · v1.0.0' --notes-file notes.md
